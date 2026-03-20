@@ -4,6 +4,9 @@ from collections.abc import Sequence
 import numpy as np
 
 
+__all__ = ["SmoothedVal"]
+
+
 class SmoothedVal:
     """Track values and smooth in window."""
 

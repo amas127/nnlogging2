@@ -1,3 +1,5 @@
+/.envrc
+/.coverage
 /.python-version
 /uv.lock
 __pycache__/*
