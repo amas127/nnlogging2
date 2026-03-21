@@ -1,5 +1,5 @@
 from collections import deque
-from collections.abc import Sequence
+from collections.abc import Iterable
 
 import numpy as np
 
@@ -14,40 +14,48 @@ class SmoothedVal:
         self.supported_attrs: tuple[str, ...] = ("median", "mean", "max", "lastval")
 
         self._sz: int = windowsz
-        self._window: deque[float] = deque(maxlen=windowsz)
+        self._window: deque[float | None] = deque(maxlen=windowsz)
 
     @property
     def median(self) -> float:
-        if not len(self._window):
+        vs = [v for v in self._window if v is not None]
+        if not len(vs):
             return float("nan")
-        return float(np.median(self._window))
+        return float(np.median(vs))
 
     @property
     def mean(self) -> float:
-        if not len(self._window):
+        vs = [v for v in self._window if v is not None]
+        if not len(vs):
             return float("nan")
-        return float(np.mean(self._window))
+        return float(np.mean(vs))
 
     @property
     def max(self) -> float:
+        vs = [v for v in self._window if v is not None]
         if not len(self._window):
             return float("nan")
-        return max(self._window)
+        return max(vs)
 
     @property
     def lastval(self) -> float:
-        if not len(self._window):
+        vs = [v for v in self._window if v is not None]
+        if not len(vs):
             return float("nan")
-        return self._window[-1]
+        return vs[-1]
 
-    def update(self, val: float | Sequence[float]) -> None:
+    @property
+    def val(self) -> float:
+        return self.lastval
+
+    def update(self, val: float | None | Iterable[float | None]) -> None:
         match val:
-            case float() | int():
+            case float() | int() | None:
                 self._window.append(val)
             case str() | bytes():  # pyright: ignore[reportUnnecessaryComparison]
                 msg = f"Cannot recognize value with type '{type(val)}'"
                 raise TypeError(msg)
-            case Sequence():
+            case Iterable():
                 self._window.extend(list(val))
             case _:  # pyright: ignore[reportUnnecessaryComparison]
                 msg = f"Cannot recognize value with type '{type(val)}'"
