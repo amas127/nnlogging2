@@ -4,7 +4,7 @@ import logging
 import sys
 import threading
 
-from . import _typing as tp
+from nnlogging2._typings import SIO, LogLevel, MetFmt, PLoggerT, cast
 
 __all__ = [
     "add_level_name",
@@ -22,7 +22,7 @@ _lock = threading.Lock()
 _isatty: bool = sys.stdout.isatty() or sys.stderr.isatty()
 
 
-def detect_attyio(*_ios: tp.SIO) -> None:
+def detect_attyio(*_ios: SIO) -> None:
     global _isatty
     with _lock:
         _isatty = all(_.isatty() for _ in _ios)
@@ -49,7 +49,7 @@ _name_to_colorname = {
 _colorname_fb = "\033[36m%s\033[0m"
 
 
-def level_to_int(lvl: tp.LogLevel, /) -> int:
+def level_to_int(lvl: LogLevel, /) -> int:
     match lvl:
         case int():
             return lvl
@@ -57,7 +57,7 @@ def level_to_int(lvl: tp.LogLevel, /) -> int:
             return logging._nameToLevel[lvl]  # pyright: ignore[reportPrivateUsage]
 
 
-def level_to_colorname(lvl: tp.LogLevel, /, *, colored: bool | None = None) -> str:
+def level_to_colorname(lvl: LogLevel, /, *, colored: bool | None = None) -> str:
     match lvl:
         case int():
             name = logging._levelToName.get(lvl, f"Level {lvl}")  # pyright: ignore[reportPrivateUsage]
@@ -81,7 +81,7 @@ def modify_colorname_fallback(name: str) -> None:
         _colorname_fb = name
 
 
-def unpack_metric_format(formattable: tp.MetFmt, /) -> tuple[str, str | None]:
+def unpack_metric_format(formattable: MetFmt, /) -> tuple[str, str | None]:
     if isinstance(formattable, tuple):
         if len(formattable) == 1:
             return formattable[0], None
@@ -89,7 +89,7 @@ def unpack_metric_format(formattable: tp.MetFmt, /) -> tuple[str, str | None]:
     return formattable, None
 
 
-def promote_logger(logger: tp.Logger, cls: type[tp.PLoggerT], /) -> tp.PLoggerT:
+def promote_logger(logger: logging.Logger, cls: type[PLoggerT], /) -> PLoggerT:
     """Promote a standard `logging.Logger` instance to a specialized subclass
     (e.g., `MetricLogger`) at runtime.
 
@@ -113,10 +113,10 @@ def promote_logger(logger: tp.Logger, cls: type[tp.PLoggerT], /) -> tp.PLoggerT:
         The promoted logger instance.
     """
 
-    if type(logger) is not tp.Logger and type(logger) is not cls:
+    if type(logger) is not logging.Logger and type(logger) is not cls:
         msg = (
             f"Cannot promote '{logger}' because "
-            f"'{type(logger)}' is neither '{tp.Logger}' nor '{cls}'"
+            f"'{type(logger)}' is neither '{logging.Logger}' nor '{cls}'"
         )
         raise TypeError(msg)
     if type(logger) is not cls:
@@ -124,4 +124,4 @@ def promote_logger(logger: tp.Logger, cls: type[tp.PLoggerT], /) -> tp.PLoggerT:
             logger.__class__ = cls
         if hasattr(logger, "promote") and callable(logger.promote):  # pyright: ignore[reportUnknownArgumentType, reportUnknownMemberType, reportAttributeAccessIssue]
             logger.promote()  # pyright: ignore[reportAttributeAccessIssue, reportUnusedCallResult]
-    return tp.cast(tp.PLoggerT, logger)
+    return cast(PLoggerT, logger)

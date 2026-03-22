@@ -5,7 +5,7 @@ from collections.abc import Iterable
 
 import numpy as np
 
-from . import _typing as tp
+from nnlogging2._typings import MetContT, MetUpContT, TdSeq, UpMetProt
 
 __all__ = ["UpdatableSmoothedMetric"]
 
@@ -51,7 +51,7 @@ class UpdatableSmoothedMetric:
     def val(self) -> float:
         return self.lastval
 
-    def update(self, val: tp.MetUpContT[tp.MetContT]) -> None:
+    def update(self, val: MetUpContT[MetContT]) -> None:
         match val:
             case float() | int() | None:
                 self._window.append(val)
@@ -66,5 +66,5 @@ class UpdatableSmoothedMetric:
 
 
 # No need for global modifier function here since got one in `_logging.py`
-fallback_updatable_metric_cls: type[tp.UpMetProt] = UpdatableSmoothedMetric
-fallback_attrs_recorded: tp.TdSeq[str] = ("val",)
+fallback_updatable_metric_cls: type[UpMetProt] = UpdatableSmoothedMetric
+fallback_attrs_recorded: TdSeq[str] = ("val",)

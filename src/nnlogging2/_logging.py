@@ -4,9 +4,8 @@ import logging
 from collections import defaultdict
 
 import nnlogging2._helpers as hp
-import nnlogging2._typing as tp
 import nnlogging2._smoothed_val as sv
-
+import nnlogging2._typings as tp
 
 __all__ = [
     "MetricLogger",
@@ -152,7 +151,7 @@ class MetricLogger(logging.Logger):
         context: tp.IMap[str, tp.Any] | None = None,
         *,
         cover: bool = False,
-    ) -> "ContextedMetricLogger":
+    ) -> ContextedMetricLogger:
         return ContextedMetricLogger(self, context, cover=cover)
 
 
