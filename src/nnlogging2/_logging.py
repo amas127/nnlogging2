@@ -7,6 +7,22 @@ from ._smoothed_val import (
     fallback_updatable_metric_cls as fb_metcls,
 )
 
+__all__ = [
+    "MetricLogger",
+    "modify_metrics_key",
+    "modify_logger_fallback_metcls",
+    "modify_logger_fallback_attrs_recorded",
+    "ContextedMetricLogger",
+    "modify_context_key",
+    "AttyStreamHandler",
+    "ContextedMetricFormatter",
+    "modify_format_fallback_context_fmtstr",
+    "modify_format_fallback_metrics_fmtstr",
+    "modify_format_fallback_context_delimiter",
+    "modify_format_fallback_metrics_delimiter",
+    "get_metric_logger",
+]
+
 
 class MetricLogger(logging.Logger):
     """A customizable `logging.Logger` subclass.
