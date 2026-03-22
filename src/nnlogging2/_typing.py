@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import collections.abc as _atp
 import logging
 import typing as _tp

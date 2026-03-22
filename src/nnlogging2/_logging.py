@@ -1,11 +1,12 @@
+from __future__ import annotations
+
 import logging
 from collections import defaultdict
 
-from . import _helpers as hp, _typing as tp
-from ._smoothed_val import (
-    fallback_attrs_recorded as fb_attrrec,
-    fallback_updatable_metric_cls as fb_metcls,
-)
+import nnlogging2._helpers as hp
+import nnlogging2._typing as tp
+import nnlogging2._smoothed_val as sv
+
 
 __all__ = [
     "MetricLogger",
@@ -47,8 +48,8 @@ class MetricLogger(logging.Logger):
 
     # Updatable-Metric Class & Record Attributes fallback
     # Modify it if you want, but calling updating method is way better.
-    fallback_metric_cls: type[tp.UpMetProt] = fb_metcls
-    fallback_attrs_recorded: tp.TdSeq[str] = fb_attrrec
+    fallback_metric_cls: type[tp.UpMetProt] = sv.fallback_updatable_metric_cls
+    fallback_attrs_recorded: tp.TdSeq[str] = sv.fallback_attrs_recorded
 
     # type-checking
     _metcls: type[tp.UpMetProt]  # pyright: ignore[reportUninitializedInstanceVariable]
