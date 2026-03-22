@@ -3,11 +3,12 @@ from collections.abc import Iterable
 
 import numpy as np
 
+from . import _typing as tp
 
-__all__ = ["SmoothedVal"]
+__all__ = ["UpdatableSmoothedMetric"]
 
 
-class SmoothedVal:
+class UpdatableSmoothedMetric:
     """Track values and smooth in window."""
 
     def __init__(self, windowsz: int = 64) -> None:
@@ -19,14 +20,14 @@ class SmoothedVal:
     @property
     def median(self) -> float:
         vs = [v for v in self._window if v is not None]
-        if not len(vs):
+        if not vs:
             return float("nan")
         return float(np.median(vs))
 
     @property
     def mean(self) -> float:
         vs = [v for v in self._window if v is not None]
-        if not len(vs):
+        if not vs:
             return float("nan")
         return float(np.mean(vs))
 
@@ -40,7 +41,7 @@ class SmoothedVal:
     @property
     def lastval(self) -> float:
         vs = [v for v in self._window if v is not None]
-        if not len(vs):
+        if not vs:
             return float("nan")
         return vs[-1]
 
@@ -48,15 +49,20 @@ class SmoothedVal:
     def val(self) -> float:
         return self.lastval
 
-    def update(self, val: float | None | Iterable[float | None]) -> None:
+    def update(self, val: tp.MetUpContT[tp.MetContT]) -> None:
         match val:
             case float() | int() | None:
                 self._window.append(val)
             case str() | bytes():  # pyright: ignore[reportUnnecessaryComparison]
-                msg = f"Cannot recognize value with type '{type(val)}'"
+                msg = f"Cannot recognize value with type '{type(val)}'"  # pyright: ignore[reportUnreachable]
                 raise TypeError(msg)
             case Iterable():
                 self._window.extend(list(val))
             case _:  # pyright: ignore[reportUnnecessaryComparison]
-                msg = f"Cannot recognize value with type '{type(val)}'"
-                raise TypeError(msg)  # pyright: ignore[reportUnreachable]
+                msg = f"Cannot recognize value with type '{type(val)}'"  # pyright: ignore[reportUnreachable]
+                raise TypeError(msg)
+
+
+# No need for global modifier function here since got one in `_logging.py`
+fallback_updatable_metric_cls: type[tp.UpMetProt] = UpdatableSmoothedMetric
+fallback_attrs_recorded: tp.TdSeq[str] = ("val",)
