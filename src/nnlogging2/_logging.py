@@ -8,19 +8,19 @@ import nnlogging2._smoothed_val as sv
 import nnlogging2._typings as tp
 
 __all__ = [
-    "MetricLogger",
-    "modify_metrics_key",
-    "modify_logger_fallback_metcls",
-    "modify_logger_fallback_attrs_recorded",
-    "ContextedMetricLogger",
-    "modify_context_key",
     "AttyStreamHandler",
     "ContextedMetricFormatter",
-    "modify_format_fallback_context_fmtstr",
-    "modify_format_fallback_metrics_fmtstr",
-    "modify_format_fallback_context_delimiter",
-    "modify_format_fallback_metrics_delimiter",
+    "ContextedMetricLogger",
+    "MetricLogger",
     "get_metric_logger",
+    "modify_context_key",
+    "modify_format_fallback_context_delimiter",
+    "modify_format_fallback_context_fmtstr",
+    "modify_format_fallback_metrics_delimiter",
+    "modify_format_fallback_metrics_fmtstr",
+    "modify_logger_fallback_attrs_recorded",
+    "modify_logger_fallback_metcls",
+    "modify_metrics_key",
 ]
 
 
@@ -388,37 +388,34 @@ class ContextedMetricFormatter(logging.Formatter):
         self.ctxdelim: str = ctxdelim
         self.metdelim: str = metdelim
 
-    def formatted_context_iterator(self, record: logging.LogRecord, /) -> tp.Iter[str]:
-        ctxrec: tp.CtxRecDict | None = getattr(record, self.context_key, None)
-        if ctxrec is None:
-            return
+    def format_context(self, record: logging.LogRecord, /) -> str:
+        if hasattr(record, self.context_key):
+            return self.ctxdelim.join(
+                self.ctxfmt % {"contextname": name, "context": context}
+                for name, context in getattr(record, self.context_key).items()  # pyright: ignore[reportAny]
+            )
+        return ""
 
-        for name, context in ctxrec.items():  # pyright: ignore[reportAny]
-            yield self.ctxfmt % {"contextname": name, "context": context}
-
-    def formatted_metrics_iterator(self, record: logging.LogRecord, /) -> tp.Iter[str]:
-        metrec: tp.MetRecDict | None = getattr(record, self.metrics_key, None)
-        if metrec is None:
-            return
-
-        for name, metric in metrec.items():
-            attrs = metric["attrs"]
-            fmtstr = metric["fmtstr"] or self.metfmt
-            yield fmtstr % {"metricname": name, **attrs}
+    def format_metrics(self, record: logging.LogRecord, /) -> str:
+        if hasattr(record, self.metrics_key):
+            return self.metdelim.join(
+                metric.get("fmtstr", self.metfmt)  # pyright: ignore[reportAny]
+                % {"metricname": name, **metric.get("attrs", {})}  # pyright: ignore[reportAny]
+                for name, metric in getattr(record, self.metrics_key).items()  # pyright: ignore[reportAny]
+            )
+        return ""
 
     @tp.override
     def format(self, record: logging.LogRecord) -> str:
-        context = list(self.formatted_context_iterator(record))
-        metrics = list(self.formatted_metrics_iterator(record))
-
-        context_str = self.ctxdelim.join(context) if context else ""
-        metrics_str = self.metdelim.join(metrics) if metrics else ""
+        context_str = self.format_context(record)
+        metrics_str = self.format_metrics(record)
 
         record.context_ext = context_str
         record.metrics_ext = metrics_str
 
         try:
             return super().format(record)
+
         finally:
             if hasattr(record, "context_ext"):
                 del record.context_ext  # pyright: ignore[reportAttributeAccessIssue]
