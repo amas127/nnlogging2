@@ -207,7 +207,9 @@ class ContextedMetricLogger(logging.LoggerAdapter[MetricLogger]):
             if "extra" not in kwargs:
                 kwargs["extra"] = {}
             ctxrec_orig: tp.CtxRecDict = kwargs["extra"].get(self.context_key, {})  # pyright: ignore[reportUnknownMemberType, reportUnknownVariableType]
-            kwargs["extra"][self.context_key] = {**ctxrec_orig, **self._context}
+            kwargs["extra"][self.context_key] = (
+                self._context if self._cover else {**ctxrec_orig, **self._context}
+            )
         return msg, kwargs
 
     def update(self, **kwargs: tp.MetUpContT[tp.MetContT]) -> None:  # pragma: no cover
