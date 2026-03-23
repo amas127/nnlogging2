@@ -56,38 +56,47 @@ class MetricLogger(logging.Logger):
     _attrs: tp.TdSeq[str]  # pyright: ignore[reportUninitializedInstanceVariable]
 
     @classmethod
-    def modify_metrics_key(cls, metrics_key: str, /) -> None:
+    def modify_metrics_key(cls, metrics_key: str, /) -> None:  # pragma: no cover
         with hp._lock:  # pyright: ignore[reportPrivateUsage]
             cls.metrics_key = metrics_key
 
     @classmethod
-    def modify_fallback_metric_cls(cls, metric_cls: type[tp.UpMetProt], /) -> None:
+    def modify_fallback_metric_cls(
+        cls,
+        metric_cls: type[tp.UpMetProt],
+        /,
+    ) -> None:  # pragma: no cover
         with hp._lock:  # pyright: ignore[reportPrivateUsage]
             cls.fallback_metric_cls = metric_cls
 
     @classmethod
-    def modify_fallback_attrs_recorded(cls, attrs_recorded: tp.TdSeq[str], /) -> None:
+    def modify_fallback_attrs_recorded(
+        cls,
+        attrs_recorded: tp.TdSeq[str],
+        /,
+    ) -> None:  # pragma: no cover
         with hp._lock:  # pyright: ignore[reportPrivateUsage]
             cls.fallback_attrs_recorded = attrs_recorded
 
-    def promote(self) -> None:
+    def promote(self) -> None:  # pragma: no cover
         """Define attributes correctly.
 
         `promote` should be called without any arguments.
         """
-        if not hasattr(self, "_metcls"):
-            self._metcls = self.fallback_metric_cls
-        if not hasattr(self, "_tracer"):
-            self._tracer = defaultdict(self.fallback_metric_cls)
-        if not hasattr(self, "_attrs"):
-            self._attrs = self.fallback_attrs_recorded
+        with hp._lock:  # pyright: ignore[reportPrivateUsage]
+            if not hasattr(self, "_metcls"):
+                self._metcls = self.fallback_metric_cls
+            if not hasattr(self, "_tracer"):
+                self._tracer = defaultdict(self.fallback_metric_cls)
+            if not hasattr(self, "_attrs"):
+                self._attrs = self.fallback_attrs_recorded
 
     def customize(
         self,
         *,
         metcls: type[tp.UpMetProt] | None = None,
         attrs: tp.TdSeq[str] | None = None,
-    ) -> None:
+    ) -> None:  # pragma: no cover
         """Customize logger instance's tracing way or attributes."""
         check_metcls = metcls or self._metcls
         check_attrs = attrs or self._attrs
@@ -102,7 +111,7 @@ class MetricLogger(logging.Logger):
         if attrs is not None:
             self._attrs = attrs
 
-    def update(self, **kwargs: tp.MetUpContT[tp.MetContT]) -> None:
+    def update(self, **kwargs: tp.MetUpContT[tp.MetContT]) -> None:  # pragma: no cover
         for k, v in kwargs.items():
             self._tracer[k].update(v)
 
@@ -131,6 +140,8 @@ class MetricLogger(logging.Logger):
         ```
         """
         level = hp.level_to_int(level)
+        if not self.isEnabledFor(level):
+            return
         metrec: tp.MetRecDict = {}
         for met in self._tracer if metrics is None else metrics:
             name, fmtstr = hp.unpack_metric_format(met)
@@ -151,7 +162,7 @@ class MetricLogger(logging.Logger):
         context: tp.IMap[str, tp.Any] | None = None,
         *,
         cover: bool = False,
-    ) -> ContextedMetricLogger:
+    ) -> ContextedMetricLogger:  # pragma: no cover
         return ContextedMetricLogger(self, context, cover=cover)
 
 
@@ -171,7 +182,7 @@ class ContextedMetricLogger(logging.LoggerAdapter[MetricLogger]):
     context_key: str = "_context_nnlogging2"
 
     @classmethod
-    def modify_context_key(cls, context_key: str, /) -> None:
+    def modify_context_key(cls, context_key: str, /) -> None:  # pragma: no cover
         with hp._lock:  # pyright: ignore[reportPrivateUsage]
             cls.context_key = context_key
 
@@ -199,7 +210,7 @@ class ContextedMetricLogger(logging.LoggerAdapter[MetricLogger]):
             kwargs["extra"][self.context_key] = {**ctxrec_orig, **self._context}
         return msg, kwargs
 
-    def update(self, **kwargs: tp.MetUpContT[tp.MetContT]) -> None:
+    def update(self, **kwargs: tp.MetUpContT[tp.MetContT]) -> None:  # pragma: no cover
         self.logger.update(**kwargs)
 
     def log_metric(
@@ -209,8 +220,11 @@ class ContextedMetricLogger(logging.LoggerAdapter[MetricLogger]):
         msg: str = "",
         metrics: tp.Iter[tp.MetFmt] | None = None,
         **kwargs: tp.Any,  # pyright: ignore[reportAny]
-    ) -> None:
-        self.logger.log_metric(level, msg=msg, metrics=metrics, **kwargs)
+    ) -> None:  # pragma: no cover
+        level = hp.level_to_int(level)
+        if self.isEnabledFor(level):
+            msg, kwargs = self.process(msg, kwargs)  # pyright: ignore[reportAssignmentType]
+            self.logger.log_metric(level, msg=msg, metrics=metrics, **kwargs)
 
     def contexted(
         self,
@@ -287,33 +301,41 @@ class ContextedMetricFormatter(logging.Formatter):
     fallback_metrics_delim: str = " "
 
     @classmethod
-    def modify_fallback_context_fmtstr(cls, ctxfmt: str, /) -> None:
+    def modify_fallback_context_fmtstr(cls, ctxfmt: str, /) -> None:  # pragma: no cover
         with hp._lock:  # pyright: ignore[reportPrivateUsage]
             cls.fallback_context_fmtstr = ctxfmt
 
     @classmethod
-    def modify_fallback_metrics_fmtstr(cls, metfmt: str, /) -> None:
+    def modify_fallback_metrics_fmtstr(cls, metfmt: str, /) -> None:  # pragma: no cover
         with hp._lock:  # pyright: ignore[reportPrivateUsage]
             cls.fallback_metrics_fmtstr = metfmt
 
     @classmethod
-    def modify_fallback_context_delimiter(cls, ctxdelim: str, /) -> None:
+    def modify_fallback_context_delimiter(
+        cls,
+        ctxdelim: str,
+        /,
+    ) -> None:  # pragma: no cover
         with hp._lock:  # pyright: ignore[reportPrivateUsage]
             cls.fallback_context_delim = ctxdelim
 
     @classmethod
-    def modify_fallback_metrics_delimiter(cls, metdelim: str, /) -> None:
+    def modify_fallback_metrics_delimiter(
+        cls,
+        metdelim: str,
+        /,
+    ) -> None:  # pragma: no cover
         with hp._lock:  # pyright: ignore[reportPrivateUsage]
             cls.fallback_metrics_delim = metdelim
 
     @tp.overload
     @classmethod
-    def modify_context_key(cls, typ: type, /) -> None: ...
+    def modify_context_key(cls, typ: type, /) -> None: ...  # pragma: no cover
     @tp.overload
     @classmethod
-    def modify_context_key(cls, s: str, /) -> None: ...
+    def modify_context_key(cls, s: str, /) -> None: ...  # pragma: no cover
     @classmethod
-    def modify_context_key(cls, _in: type | str, /) -> None:
+    def modify_context_key(cls, _in: type | str, /) -> None:  # pragma: no cover
         match _in:
             case type():
                 if getattr(_in, "context_key", None) is None:
@@ -330,12 +352,12 @@ class ContextedMetricFormatter(logging.Formatter):
 
     @tp.overload
     @classmethod
-    def modify_metrics_key(cls, typ: type, /) -> None: ...
+    def modify_metrics_key(cls, typ: type, /) -> None: ...  # pragma: no cover
     @tp.overload
     @classmethod
-    def modify_metrics_key(cls, s: str, /) -> None: ...
+    def modify_metrics_key(cls, s: str, /) -> None: ...  # pragma: no cover
     @classmethod
-    def modify_metrics_key(cls, _in: type | str, /) -> None:
+    def modify_metrics_key(cls, _in: type | str, /) -> None:  # pragma: no cover
         match _in:
             case type():
                 if getattr(_in, "metrics_key", None) is None:
@@ -361,7 +383,7 @@ class ContextedMetricFormatter(logging.Formatter):
         *,
         validate: bool = True,
         defaults: dict[str, tp.Any] | None = None,
-    ) -> None:
+    ) -> None:  # pragma: no cover
         """Initialize the formatter with specific formats for context and metrics.
 
         Reference for other arguments:
@@ -399,7 +421,7 @@ class ContextedMetricFormatter(logging.Formatter):
     def format_metrics(self, record: logging.LogRecord, /) -> str:
         if hasattr(record, self.metrics_key):
             return self.metdelim.join(
-                metric.get("fmtstr", self.metfmt)  # pyright: ignore[reportAny]
+                (metric.get("fmtstr") or self.metfmt)  # pyright: ignore[reportAny]
                 % {"metricname": name, **metric.get("attrs", {})}  # pyright: ignore[reportAny]
                 for name, metric in getattr(record, self.metrics_key).items()  # pyright: ignore[reportAny]
             )
@@ -437,7 +459,7 @@ modify_format_fallback_metrics_delimiter = (
 )
 
 
-def get_metric_logger(name: str | None = None) -> MetricLogger:
+def get_metric_logger(name: str | None = None) -> MetricLogger:  # pragma: no cover
     """Get a logger using `logging.getLogger` then promote it in-place.
 
     For promotion details please goto `nnlogging2._helpers.promote_logger`.

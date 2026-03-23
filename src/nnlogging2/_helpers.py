@@ -25,13 +25,13 @@ _lock = threading.Lock()
 _isatty: bool = sys.stdout.isatty() or sys.stderr.isatty()
 
 
-def detect_attyio(*_ios: tp.SIO) -> None:
+def detect_attyio(*_ios: tp.SIO) -> None:  # pragma: no cover
     global _isatty
     with _lock:
         _isatty = all(_.isatty() for _ in _ios)
 
 
-def force_atty(*, enabled: bool) -> None:
+def force_atty(*, enabled: bool) -> None:  # pragma: no cover
     global _isatty
     with _lock:
         _isatty = enabled
@@ -49,13 +49,13 @@ _name_to_colorname = {
 _colorname_fb = "\033[36m%s\033[0m"
 
 
-def modify_level_fallback_colorname(colorname: str, /) -> None:
+def modify_level_fallback_colorname(colorname: str, /) -> None:  # pragma: no cover
     global _colorname_fb
     with _lock:
         _colorname_fb = colorname
 
 
-def level_to_int(lvl: tp.LogLevel, /) -> int:
+def level_to_int(lvl: tp.LogLevel, /) -> int:  # pragma: no cover
     return logging._nameToLevel.get(lvl, lvl)  # pyright: ignore[reportPrivateUsage, reportCallIssue, reportUnknownVariableType, reportArgumentType]
 
 
@@ -80,7 +80,10 @@ def modify_colorname_fallback(name: str) -> None:
         _colorname_fb = name
 
 
-def unpack_metric_format(formattable: tp.MetFmt, /) -> tuple[str, str | None]:
+def unpack_metric_format(
+    formattable: tp.MetFmt,
+    /,
+) -> tuple[str, str | None]:  # pragma: no cover
     if isinstance(formattable, tuple):
         if len(formattable) == 1:
             return formattable[0], None

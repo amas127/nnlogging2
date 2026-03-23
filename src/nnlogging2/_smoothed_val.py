@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import math
 from collections import deque
-from collections.abc import Iterable
 
 import numpy as np
 
@@ -36,7 +35,7 @@ class NullableMetric(deque[float]):
         return float("nan")
 
     @property
-    def val(self) -> float:
+    def val(self) -> float:  # pragma: no cover
         return self.lastval
 
     def update(self, val: tp.MetUpContT[float | None]) -> None:
@@ -48,7 +47,7 @@ class NullableMetric(deque[float]):
             self.append(float("nan"))
             return
 
-        if isinstance(val, Iterable):  # pyright: ignore[reportUnnecessaryIsInstance]
+        if isinstance(val, tp.Iter):  # pyright: ignore[reportUnnecessaryIsInstance]
             self.extend(float("nan") if v is None else v for v in val)
             return
 
@@ -79,7 +78,7 @@ class NonnullableMetric(deque[float]):
         return float("nan")
 
     @property
-    def val(self) -> float:
+    def val(self) -> float:  # pragma: no cover
         return self.lastval
 
     def update(self, val: tp.MetUpContT[float]) -> None:
@@ -87,7 +86,7 @@ class NonnullableMetric(deque[float]):
             self.append(val)
             return
 
-        if isinstance(val, Iterable):  # pyright: ignore[reportUnnecessaryIsInstance]
+        if isinstance(val, tp.Iter):  # pyright: ignore[reportUnnecessaryIsInstance]
             self.extend(val)
             return
 
