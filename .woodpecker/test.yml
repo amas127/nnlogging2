@@ -21,9 +21,9 @@ steps:
             - uv sync --quiet --extra=dev
             - uv run pytest tests/
         when:
-            event: [pull_request, push]
+            event: [pull_request, push, release]
         depends_on: []
 
 when:
     branch: main
-    event: [pull_request, push]
+    event: [pull_request, push, release]
