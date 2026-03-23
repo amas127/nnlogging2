@@ -1,0 +1,27 @@
+clone:
+    git:
+        image: woodpeckerci/plugin-git
+        settings:
+            depth: 1
+            recursive: false
+            lfs: false
+
+steps:
+    publish:
+        image: astral/uv:bookworm-slim
+        environment:
+            UV_PUBLISH_TOKEN:
+                from_secret: testpypi-publish
+        commands:
+            - uv build --wheel
+            - uv publish --index testpypi
+        when:
+            event: [push]
+        depends_on: []
+
+depends_on:
+    - test
+
+when:
+    branch: main
+    event: [push]
