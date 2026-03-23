@@ -27,6 +27,7 @@ Iter = _atp.Iterable
 IMap = _atp.Mapping
 MMap = _atp.MutableMapping
 Self = _tp.Self
+Seq = _atp.Sequence
 
 # Promoted logger type
 PLoggerT = TpVar("PLoggerT", bound=logging.Logger)
@@ -45,7 +46,7 @@ class UpMetProt(Prot):
     """Updatable metric protocol."""
 
     def __init__(self) -> None: ...
-    def update(self, cont: MetUpContT[MetContT], /) -> None: ...
+    def update(self, cont: MetUpContT[Any], /) -> None: ...
     @property
     def val(self) -> float: ...
 
