@@ -4,15 +4,18 @@ import logging
 import sys
 import threading
 
-from nnlogging2._typings import SIO, LogLevel, MetFmt, PLoggerT, cast
+import nnlogging2._typings as tp
 
 __all__ = [
     "add_level_name",
     "detect_attyio",
     "force_atty",
-    "get_logger",
     "level_to_colorname",
+    "level_to_int",
     "modify_colorname_fallback",
+    "modify_level_fallback_colorname",
+    "promote_logger",
+    "unpack_metric_format",
 ]
 
 
@@ -22,7 +25,7 @@ _lock = threading.Lock()
 _isatty: bool = sys.stdout.isatty() or sys.stderr.isatty()
 
 
-def detect_attyio(*_ios: SIO) -> None:
+def detect_attyio(*_ios: tp.SIO) -> None:
     global _isatty
     with _lock:
         _isatty = all(_.isatty() for _ in _ios)
@@ -32,9 +35,6 @@ def force_atty(*, enabled: bool) -> None:
     global _isatty
     with _lock:
         _isatty = enabled
-
-
-get_logger = logging.getLogger
 
 
 _name_to_colorname = {
@@ -49,29 +49,28 @@ _name_to_colorname = {
 _colorname_fb = "\033[36m%s\033[0m"
 
 
-def level_to_int(lvl: LogLevel, /) -> int:
-    match lvl:
-        case int():
-            return lvl
-        case str():
-            return logging._nameToLevel[lvl]  # pyright: ignore[reportPrivateUsage]
+def modify_level_fallback_colorname(colorname: str, /) -> None:
+    global _colorname_fb
+    with _lock:
+        _colorname_fb = colorname
 
 
-def level_to_colorname(lvl: LogLevel, /, *, colored: bool | None = None) -> str:
-    match lvl:
-        case int():
-            name = logging._levelToName.get(lvl, f"Level {lvl}")  # pyright: ignore[reportPrivateUsage]
-        case str():
-            intlvl = logging._nameToLevel[lvl]  # pyright: ignore[reportPrivateUsage]
-            name = logging._levelToName[intlvl]  # pyright: ignore[reportPrivateUsage]
+def level_to_int(lvl: tp.LogLevel, /) -> int:
+    return logging._nameToLevel.get(lvl, lvl)  # pyright: ignore[reportPrivateUsage, reportCallIssue, reportUnknownVariableType, reportArgumentType]
+
+
+def level_to_colorname(lvl: tp.LogLevel, /, *, colored: bool | None = None) -> str:
+    if isinstance(lvl, str):
+        lvl = logging._nameToLevel[lvl]  # pyright: ignore[reportPrivateUsage]
+    name = logging._levelToName.get(lvl, f"Level {lvl}")  # pyright: ignore[reportPrivateUsage]
     colored = _isatty if colored is None else colored
     return _name_to_colorname.get(name, _colorname_fb % name) if colored else name
 
 
 def add_level_name(level: int, levelname: str, colorname: str | None = None) -> None:
     logging.addLevelName(level, levelname)
-    if colorname and _name_to_colorname[levelname] != colorname:
-        with _lock:
+    with _lock:
+        if colorname:
             _name_to_colorname[levelname] = colorname
 
 
@@ -81,7 +80,7 @@ def modify_colorname_fallback(name: str) -> None:
         _colorname_fb = name
 
 
-def unpack_metric_format(formattable: MetFmt, /) -> tuple[str, str | None]:
+def unpack_metric_format(formattable: tp.MetFmt, /) -> tuple[str, str | None]:
     if isinstance(formattable, tuple):
         if len(formattable) == 1:
             return formattable[0], None
@@ -89,7 +88,7 @@ def unpack_metric_format(formattable: MetFmt, /) -> tuple[str, str | None]:
     return formattable, None
 
 
-def promote_logger(logger: logging.Logger, cls: type[PLoggerT], /) -> PLoggerT:
+def promote_logger(logger: logging.Logger, cls: type[tp.PLoggerT], /) -> tp.PLoggerT:
     """Promote a standard `logging.Logger` instance to a specialized subclass
     (e.g., `MetricLogger`) at runtime.
 
@@ -124,4 +123,4 @@ def promote_logger(logger: logging.Logger, cls: type[PLoggerT], /) -> PLoggerT:
             logger.__class__ = cls
         if hasattr(logger, "promote") and callable(logger.promote):  # pyright: ignore[reportUnknownArgumentType, reportUnknownMemberType, reportAttributeAccessIssue]
             logger.promote()  # pyright: ignore[reportAttributeAccessIssue, reportUnusedCallResult]
-    return cast(PLoggerT, logger)
+    return tp.cast(tp.PLoggerT, logger)
