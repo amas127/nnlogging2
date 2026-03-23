@@ -1,70 +1,100 @@
 from __future__ import annotations
 
+import math
 from collections import deque
 from collections.abc import Iterable
 
 import numpy as np
 
-from nnlogging2._typings import MetContT, MetUpContT, TdSeq, UpMetProt
-
-__all__ = ["UpdatableSmoothedMetric"]
+import nnlogging2._typings as tp
 
 
-class UpdatableSmoothedMetric:
-    """Track values and smooth in window."""
+__all__ = ["NonnullableMetric", "NullableMetric"]
 
-    def __init__(self, windowsz: int = 64) -> None:
-        self.supported_attrs: tuple[str, ...] = ("median", "mean", "max", "lastval")
 
-        self._sz: int = windowsz
-        self._window: deque[float | None] = deque(maxlen=windowsz)
+class NullableMetric(deque[float]):
+    def __init__(self, *, maxlen: int = 64) -> None:
+        super().__init__(maxlen=maxlen)
 
     @property
     def median(self) -> float:
-        vs = [v for v in self._window if v is not None]
-        if not vs:
-            return float("nan")
-        return float(np.median(vs))
+        return float(np.nanmedian(self))
 
     @property
     def mean(self) -> float:
-        vs = [v for v in self._window if v is not None]
-        if not vs:
-            return float("nan")
-        return float(np.mean(vs))
+        return float(np.nanmean(self))
 
     @property
     def max(self) -> float:
-        vs = [v for v in self._window if v is not None]
-        if not len(self._window):
-            return float("nan")
-        return max(vs)
+        return float(np.nanmax(self))  # pyright: ignore[reportAny]
 
     @property
     def lastval(self) -> float:
-        vs = [v for v in self._window if v is not None]
-        if not vs:
-            return float("nan")
-        return vs[-1]
+        for ele in reversed(self):
+            if not math.isnan(ele):
+                return ele
+        return float("nan")
 
     @property
     def val(self) -> float:
         return self.lastval
 
-    def update(self, val: MetUpContT[MetContT]) -> None:
-        match val:
-            case float() | int() | None:
-                self._window.append(val)
-            case str() | bytes():  # pyright: ignore[reportUnnecessaryComparison]
-                msg = f"Cannot recognize value with type '{type(val)}'"  # pyright: ignore[reportUnreachable]
-                raise TypeError(msg)
-            case Iterable():
-                self._window.extend(list(val))
-            case _:  # pyright: ignore[reportUnnecessaryComparison]
-                msg = f"Cannot recognize value with type '{type(val)}'"  # pyright: ignore[reportUnreachable]
-                raise TypeError(msg)
+    def update(self, val: tp.MetUpContT[float | None]) -> None:
+        if isinstance(val, (float, int)):
+            self.append(val)
+            return
+
+        if val is None:
+            self.append(float("nan"))
+            return
+
+        if isinstance(val, Iterable):  # pyright: ignore[reportUnnecessaryIsInstance]
+            self.extend(float("nan") if v is None else v for v in val)
+            return
+
+        msg = f"Cannot update value with type '{type(val)}'"  # pyright: ignore[reportUnreachable]
+        raise TypeError(msg)
+
+
+class NonnullableMetric(deque[float]):
+    def __init__(self, *, maxlen: int = 64) -> None:
+        super().__init__(maxlen=maxlen)
+
+    @property
+    def median(self) -> float:
+        return float(np.nanmedian(self))
+
+    @property
+    def mean(self) -> float:
+        return float(np.nanmean(self))
+
+    @property
+    def max(self) -> float:
+        return float(np.nanmax(self))  # pyright: ignore[reportAny]
+
+    @property
+    def lastval(self) -> float:
+        if len(self):
+            return self[-1]
+        return float("nan")
+
+    @property
+    def val(self) -> float:
+        return self.lastval
+
+    def update(self, val: tp.MetUpContT[float]) -> None:
+        if isinstance(val, (float, int)):
+            self.append(val)
+            return
+
+        if isinstance(val, Iterable):  # pyright: ignore[reportUnnecessaryIsInstance]
+            self.extend(val)
+            return
+
+        msg = f"Cannot update value with type '{type(val)}'"  # pyright: ignore[reportUnreachable]
+        raise TypeError(msg)
 
 
 # No need for global modifier function here since got one in `_logging.py`
-fallback_updatable_metric_cls: type[UpMetProt] = UpdatableSmoothedMetric
-fallback_attrs_recorded: TdSeq[str] = ("val",)
+fallback_updatable_metric_cls: type[tp.UpMetProt] = NullableMetric
+fallback_attrs_recorded: tp.TdSeq[str] = ("val",)
