@@ -13,6 +13,8 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
+    "line-profiler>=5.0.2",
+    "py-spy>=0.4.1",
     "pytest>=9.0.2",
     "pytest-cov>=7.0.0",
 ]
