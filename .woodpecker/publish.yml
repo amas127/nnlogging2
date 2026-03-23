@@ -11,12 +11,12 @@ steps:
         image: astral/uv:bookworm-slim
         environment:
             UV_PUBLISH_TOKEN:
-                from_secret: testpypi-publish
+                from_secret: pypi-publish
         commands:
             - uv build --wheel
-            - uv publish --index testpypi
+            - uv publish --index pypi
         when:
-            event: [push]
+            event: [release]
         depends_on: []
 
 depends_on:
@@ -24,4 +24,4 @@ depends_on:
 
 when:
     branch: main
-    event: [push]
+    event: [release]
