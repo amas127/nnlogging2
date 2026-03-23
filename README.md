@@ -1,5 +1,10 @@
 # nnlogging2
 
+[![status-badge](https://ci.codeberg.org/api/badges/16633/status.svg)](https://ci.codeberg.org/repos/16633)
+[![PyPI - Version](https://img.shields.io/pypi/v/nnlogging2)](https://pypi.org/project/nnlogging2/)
+![PyPI - Downloads](https://img.shields.io/pypi/dm/nnlogging2)
+![PyPI - Python Version](https://img.shields.io/pypi/pyversions/nnlogging2)
+
 `nnlogging2` is a non-invasive extension of the standard Python logging library.
 `nnlogging2` is designed to track numerical metrics by time and execution context.
 
