@@ -104,12 +104,13 @@ class MetricLogger(logging.Logger):
             msg = f"Cannot find all attributes '{check_attrs}' in '{check_metcls}'"
             raise AttributeError(msg)
 
-        if metcls is not None:
-            self._metcls = metcls
-            self._tracer = defaultdict(metcls)
+        with hp._lock:  # pyright: ignore[reportPrivateUsage]
+            if metcls is not None:
+                self._metcls = metcls
+                self._tracer = defaultdict(metcls)
 
-        if attrs is not None:
-            self._attrs = attrs
+            if attrs is not None:
+                self._attrs = attrs
 
     def update(self, **kwargs: tp.MetUpContT[tp.MetContT]) -> None:  # pragma: no cover
         for k, v in kwargs.items():
@@ -156,6 +157,9 @@ class MetricLogger(logging.Logger):
         kwargs["extra"][self.metrics_key] = {**metrec_orig, **metrec}
 
         self.log(level, msg=msg, **kwargs)  # pyright: ignore[reportAny]
+
+    def export_tracer(self, /) -> defaultdict[str, tp.UpMetProt]:
+        return self._tracer
 
     def contexted(
         self,
