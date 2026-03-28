@@ -1,17 +1,13 @@
 [project]
 name = "nnlogging2"
-version = "0.1.0"
+version = "0.1.1"
 description = "`nnlogging2` is a non-invasive extension of the standard Python logging library. `nnlogging2` is designed to track numerical metrics by time and execution context."
 readme = "README.md"
-authors = [
-    { name = "amas127", email = "amadeusxu127@gmail.com" }
-]
+authors = [{ name = "amas127", email = "amadeusxu127@gmail.com" }]
 requires-python = ">=3.12,<3.15"
 license = "MIT"
 keywords = ["experiment", "logging", "machine learning"]
-dependencies = [
-    "numpy>=2",
-]
+dependencies = ["numpy>=2"]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Intended Audience :: Developers",
@@ -23,12 +19,13 @@ classifiers = [
   "Programming Language :: Python :: Implementation :: CPython",
 ]
 
+
 [project.optional-dependencies]
 dev = [
-    "line-profiler>=5.0.2",
-    "py-spy>=0.4.1",
-    "pytest>=9.0.2",
-    "pytest-cov>=7.0.0",
+  "line-profiler>=5.0.2",
+  "py-spy>=0.4.1",
+  "pytest>=9.0.2",
+  "pytest-cov>=7.0.0",
 ]
 
 
