@@ -4,38 +4,36 @@ version = "0.1.1"
 description = "`nnlogging2` is a non-invasive extension of the standard Python logging library. `nnlogging2` is designed to track numerical metrics by time and execution context."
 readme = "README.md"
 authors = [{ name = "amas127", email = "amadeusxu127@gmail.com" }]
-requires-python = ">=3.12,<3.15"
+requires-python = ">=3.12,<=3.15"
 license = "MIT"
+license-files = ["LICENSE"]
 keywords = ["experiment", "logging", "machine learning"]
 dependencies = ["numpy>=2"]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Intended Audience :: Developers",
   "Intended Audience :: Science/Research",
-  "License :: OSI Approved :: MIT License",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
   "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
   "Programming Language :: Python :: Implementation :: CPython",
 ]
 
 
 [project.optional-dependencies]
-dev = [
-  "line-profiler>=5.0.2",
-  "py-spy>=0.4.1",
-  "pytest>=9.0.2",
-  "pytest-cov>=7.0.0",
-]
-
+dev = ["line-profiler>=5.0", "py-spy>=0.4", "pytest>=9.0", "pytest-cov>=7.0"]
 
 [build-system]
-requires = ["uv_build>=0.10.9,<0.11.0"]
+requires = ["uv_build>=0.11,<0.12"]
 build-backend = "uv_build"
 
 [project.urls]
 Issues = "https://codeberg.org/amas127/nnlogging2/issues"
 Repository = "https://codeberg.org/amas127/nnlogging2.git"
+
+[tool.pyright]
+reportUnreachable = false
 
 [[tool.uv.index]]
 name = "pypi"

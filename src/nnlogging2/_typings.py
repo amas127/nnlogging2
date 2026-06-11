@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sys
 import collections.abc as _atp
 import logging
 import typing as _tp
@@ -10,6 +11,14 @@ TpVar = _tp.TypeVar
 _T = TpVar("_T")
 _K = TpVar("_K")
 _V = TpVar("_V")
+
+
+if sys.version_info >= (3, 13):
+    _PDefault = _tp.ParamSpec(name="_PDefault", default=...)
+    _TDefault = TpVar("_TDefault", default=_tp.Any)
+else:
+    _PDefault = _tp.ParamSpec("_PDefault")
+    _TDefault = TpVar("_TDefault")
 
 
 type LogLevel = int | str
@@ -24,29 +33,43 @@ cast = _tp.cast
 TDict = _tp.TypedDict
 Literal = _tp.Literal
 Iter = _atp.Iterable
-IMap = _atp.Mapping
-MMap = _atp.MutableMapping
+MaybeMutMap = _atp.Mapping
+MutMap = _atp.MutableMapping
 Self = _tp.Self
 Seq = _atp.Sequence
+ClassVar = _tp.ClassVar
+Never = _tp.Never
+Generic = _tp.Generic
+
+
+Callable = _tp.Callable[_PDefault, _TDefault]
+Factory = Callable[[], _TDefault]
 
 # Promoted logger type
-PLoggerT = TpVar("PLoggerT", bound=logging.Logger)
+LoggerT = TpVar("LoggerT", bound=logging.Logger)
 
 
-# Metric content type & Metric update content type
-MetContT = TpVar("MetContT", bound=float | None)
-MetUpContT = MetContT | Iter[MetContT]
+# Metric value type & Tracer content type
+ValueT = TpVar("ValueT", bound=float | None)
+MetricUpdateContent = ValueT | Iter[ValueT]
 
 
 # Metric-Format pair type
-type MetFmt = tuple[str, str | None] | tuple[str] | str
+type MetricFormatPair = tuple[str, str | None] | tuple[str] | str
 
 
-class UpMetProt(Prot):
+runtime_checkable = _tp.runtime_checkable
+
+
+@runtime_checkable
+class Promotable(Prot):
+    def promote(self) -> None: ...
+
+
+class UpdatableMetricProt(Prot):
     """Updatable metric protocol."""
 
-    def __init__(self) -> None: ...
-    def update(self, cont: MetUpContT[Any], /) -> None: ...
+    def update(self, cont: MetricUpdateContent[ValueT], /) -> None: ...
     @property
     def val(self) -> float: ...
 
@@ -55,12 +78,17 @@ class UpMetProt(Prot):
 TdSeq = list[_T] | tuple[_T, ...]
 
 
-class OneMetRecDict(TDict):
+class SingleMetricRecord(TDict):
     """One metric record protocol."""
 
     attrs: dict[str, str | float]
     fmtstr: str | None
 
 
-type MetRecDict = dict[str, OneMetRecDict]
-type CtxRecDict = dict[str, Any]
+type MetricRecord = dict[str, SingleMetricRecord]
+type ContextRecord = dict[str, Any]
+
+
+@runtime_checkable
+class AttyStreamProt(_tp.Protocol):
+    def isatty(self) -> bool: ...

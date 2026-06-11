@@ -4,85 +4,120 @@ import logging
 import sys
 import threading
 
+
 import nnlogging2._typings as tp
 
 __all__ = [
-    "add_level_name",
-    "detect_attyio",
-    "force_atty",
-    "level_to_colorname",
     "level_to_int",
-    "modify_colorname_fallback",
-    "modify_level_fallback_colorname",
     "promote_logger",
     "unpack_metric_format",
+    "f_detect_atty",
+    "f_force_atty",
+    "f_is_atty",
+    "f_set_level",
+    "f_get_level",
+    "f_set_fblevel",
 ]
 
 
 _lock = threading.Lock()
 
 
-_isatty: bool = sys.stdout.isatty() or sys.stderr.isatty()
+def _atty_func_factory():  # pragma: no cover
+    lock = threading.Lock()
+    v_isatty: bool = sys.stdout.isatty() or sys.stderr.isatty()
+
+    def f_detect_atty(*ios: tp.SIO) -> None:
+        nonlocal v_isatty
+        with lock:
+            v_isatty = all(_.isatty() for _ in ios)
+
+    def f_force_atty(*, enabled: bool) -> None:
+        nonlocal v_isatty
+        with lock:
+            v_isatty = enabled
+
+    def f_is_atty() -> bool:
+        with lock:
+            return v_isatty
+
+    return f_detect_atty, f_force_atty, f_is_atty
 
 
-def detect_attyio(*_ios: tp.SIO) -> None:  # pragma: no cover
-    global _isatty
-    with _lock:
-        _isatty = all(_.isatty() for _ in _ios)
+f_detect_atty, f_force_atty, f_is_atty = _atty_func_factory()
 
 
-def force_atty(*, enabled: bool) -> None:  # pragma: no cover
-    global _isatty
-    with _lock:
-        _isatty = enabled
+def _level_func_factory():
+    lock = threading.Lock()
+    v_fblevel = "__FALLBACK__"
+    v_coloredlevel: dict[str, str] = {
+        "CRITICAL": "\033[41m%s\033[0m",
+        "ERROR": "\033[31m%s\033[0m",
+        "WARNING": "\033[33m%s\033[0m",
+        "INFO": "\033[32m%s\033[0m",
+        "DEBUG": "\033[37m%s\033[0m",
+        v_fblevel: "\033[36m%s\033[0m",
+    }
+
+    def f_get_level(lvl: tp.LogLevel, /, *, colored: bool | None = None) -> str:
+        if isinstance(lvl, str):
+            lvl = logging._nameToLevel[lvl]
+        level = logging._levelToName.get(lvl, "Level %s" % lvl)
+        colored = f_is_atty() if colored is None else colored
+        with lock:
+            template = v_coloredlevel.get(level, v_coloredlevel[v_fblevel])
+        return template % level if colored else level
+
+    @tp.overload
+    def f_set_level(*, val: int, name: str, coloredname: str | None = None) -> None: ...
+    @tp.overload
+    def f_set_level(*, name: str, coloredname: str) -> None: ...
+    @tp.overload
+    def f_set_level(*, val: int, coloredname: str) -> None: ...
+    def f_set_level(
+        *,
+        name: str | None = None,
+        val: int | None = None,
+        coloredname: str | None = None,
+        **kwargs: tp.Any,
+    ) -> None:
+        if name is None:
+            if val not in logging._levelToName:
+                raise ValueError
+
+            name = logging._levelToName[val]
+
+        elif name == v_fblevel:
+            if val is not None:  # pragma: no cover
+                raise ValueError
+
+        elif val is not None:
+            logging.addLevelName(val, name)
+
+        with lock:
+            if coloredname is not None:
+                v_coloredlevel[name] = coloredname
+
+    def f_set_fblevel(coloredname: str, /) -> None:
+        with lock:
+            v_coloredlevel[v_fblevel] = coloredname
+
+    return f_get_level, f_set_level, f_set_fblevel
 
 
-_name_to_colorname = {
-    "CRITICAL": "\033[41mCRITICAL\033[0m",
-    "ERROR": "\033[31mERROR\033[0m",
-    "WARNING": "\033[33mWARNING\033[0m",
-    "INFO": "\033[32mINFO\033[0m",
-    "DEBUG": "\033[37mDEBUG\033[0m",
-}
-
-
-_colorname_fb = "\033[36m%s\033[0m"
-
-
-def modify_level_fallback_colorname(colorname: str, /) -> None:  # pragma: no cover
-    global _colorname_fb
-    with _lock:
-        _colorname_fb = colorname
+f_get_level, f_set_level, f_set_fblevel = _level_func_factory()
 
 
 def level_to_int(lvl: tp.LogLevel, /) -> int:  # pragma: no cover
-    return logging._nameToLevel.get(lvl, lvl)  # pyright: ignore[reportPrivateUsage, reportCallIssue, reportUnknownVariableType, reportArgumentType]
-
-
-def level_to_colorname(lvl: tp.LogLevel, /, *, colored: bool | None = None) -> str:
-    if isinstance(lvl, str):
-        lvl = logging._nameToLevel[lvl]  # pyright: ignore[reportPrivateUsage]
-    name = logging._levelToName.get(lvl, f"Level {lvl}")  # pyright: ignore[reportPrivateUsage]
-    colored = _isatty if colored is None else colored
-    return _name_to_colorname.get(name, _colorname_fb % name) if colored else name
-
-
-def add_level_name(level: int, levelname: str, colorname: str | None = None) -> None:
-    logging.addLevelName(level, levelname)
-    with _lock:
-        if colorname:
-            _name_to_colorname[levelname] = colorname
-
-
-def modify_colorname_fallback(name: str) -> None:
-    global _colorname_fb
-    with _lock:
-        _colorname_fb = name
+    if isinstance(lvl, int):
+        return lvl
+    elif isinstance(lvl, str):
+        return logging._nameToLevel[lvl]
+    raise TypeError(f"{type(lvl).__name__}")
 
 
 def unpack_metric_format(
-    formattable: tp.MetFmt,
-    /,
+    formattable: tp.MetricFormatPair,
 ) -> tuple[str, str | None]:  # pragma: no cover
     if isinstance(formattable, tuple):
         if len(formattable) == 1:
@@ -91,39 +126,39 @@ def unpack_metric_format(
     return formattable, None
 
 
-def promote_logger(logger: logging.Logger, cls: type[tp.PLoggerT], /) -> tp.PLoggerT:
+def promote_logger[T: logging.Logger](logger: logging.Logger, cls: type[T]) -> T:
     """Promote a standard `logging.Logger` instance to a specialized subclass
     (e.g., `MetricLogger`) at runtime.
 
     Why `promote_logger`?
 
     - Non-Invasive: `logging.setLoggerClass` changes the type of future loggers
-    globally, while promotion is surgical. It only the provided logger.
+    globally, while promotion is surgical. It only modifies the provided logger.
 
     - Registry Compatibility: Loggers are singletons managed by `logging.Manager`.
     Modifying a logger help other modules enjoy the benefit from the new features
     without breaking changes.
 
     Args:
-
         logger (Logger): The logger instance to be 'promoted'.
-
-        cls (Any subclass of `Logger`): The target subclass type.
+        cls (Subclass of `Logger`): The target subclass type.
 
     Returns:
-
         The promoted logger instance.
     """
 
-    if type(logger) is not logging.Logger and type(logger) is not cls:
-        msg = (
-            f"Cannot promote '{logger}' because "
-            f"'{type(logger)}' is neither '{logging.Logger}' nor '{cls}'"
+    if type(logger) not in (logging.Logger, cls):
+        emsg = (
+            f"Cannot promote '{type(logger).__name__}' object '{logger}' "
+            f"neither '{logging.Logger.__name__}' nor '{cls.__name__}'"
         )
-        raise TypeError(msg)
-    if type(logger) is not cls:
-        with _lock:
+        raise TypeError(emsg)
+
+    with _lock:
+        if type(logger) is logging.Logger:
             logger.__class__ = cls
-        if hasattr(logger, "promote") and callable(logger.promote):  # pyright: ignore[reportUnknownArgumentType, reportUnknownMemberType, reportAttributeAccessIssue]
-            logger.promote()  # pyright: ignore[reportAttributeAccessIssue, reportUnusedCallResult]
-    return tp.cast(tp.PLoggerT, logger)
+
+            if isinstance(logger, tp.Promotable):
+                logger.promote()
+
+    return tp.cast(T, logger)

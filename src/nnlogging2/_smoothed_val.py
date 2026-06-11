@@ -38,7 +38,7 @@ class NullableMetric(deque[float]):
     def val(self) -> float:  # pragma: no cover
         return self.lastval
 
-    def update(self, val: tp.MetUpContT[float | None]) -> None:
+    def update(self, val: tp.MetUpContT[float | None], /) -> None:
         if isinstance(val, (float, int)):
             self.append(val)
             return
@@ -51,8 +51,8 @@ class NullableMetric(deque[float]):
             self.extend(float("nan") if v is None else v for v in val)
             return
 
-        msg = f"Cannot update value with type '{type(val)}'"  # pyright: ignore[reportUnreachable]
-        raise TypeError(msg)
+        emsg = f"Cannot update value with type '{type(val)}'"  # pyright: ignore[reportUnreachable]
+        raise TypeError(emsg)
 
 
 class NonnullableMetric(deque[float]):
@@ -81,7 +81,7 @@ class NonnullableMetric(deque[float]):
     def val(self) -> float:  # pragma: no cover
         return self.lastval
 
-    def update(self, val: tp.MetUpContT[float]) -> None:
+    def update(self, val: tp.MetUpContT[float], /) -> None:
         if isinstance(val, (float, int)):
             self.append(val)
             return
@@ -90,10 +90,5 @@ class NonnullableMetric(deque[float]):
             self.extend(val)
             return
 
-        msg = f"Cannot update value with type '{type(val)}'"  # pyright: ignore[reportUnreachable]
-        raise TypeError(msg)
-
-
-# No need for global modifier function here since got one in `_logging.py`
-fallback_updatable_metric_cls: type[tp.UpMetProt] = NullableMetric
-fallback_attrs_recorded: tp.TdSeq[str] = ("val",)
+        emsg = f"Cannot update value with type '{type(val)}'"  # pyright: ignore[reportUnreachable]
+        raise TypeError(emsg)

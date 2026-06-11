@@ -1,29 +1,33 @@
 clone:
-    git:
-        image: woodpeckerci/plugin-git
-        settings:
-            depth: 1
-            recursive: false
-            lfs: false
+  git:
+    image: woodpeckerci/plugin-git
+    settings:
+      depth: 1
+      recursive: false
+      lfs: false
+      sha: ${CI_COMMIT_SHA}
 
 matrix:
-    python_version:
-        - 3.12
-        - 3.13
-        - 3.14
+  python_version:
+    - 3.12
+    - 3.13
+    - 3.14
+    - 3.15
 
 steps:
-    pytest:
-        image: astral/uv:bookworm-slim
-        commands:
-            - uv venv
-            - uv python pin ${python_version}
-            - uv sync --quiet --extra=dev
-            - uv run pytest tests/
-        when:
-            event: [pull_request, push, release]
-        depends_on: []
+  pytest:
+    image: astral/uv:bookworm-slim
+    commands:
+      - apt-get update -y
+      - apt-get install -y gcc g++
+      - uv venv
+      - uv python pin ${python_version}
+      - uv sync --quiet --extra=dev
+      - uv run pytest tests/
+    when:
+      event: [pull_request, push, release]
+    depends_on: []
 
 when:
-    branch: main
-    event: [pull_request, push, release]
+  branch: main
+  event: [pull_request, push, release]
