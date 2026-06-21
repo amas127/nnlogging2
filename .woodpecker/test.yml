@@ -1,12 +1,3 @@
-clone:
-  git:
-    image: woodpeckerci/plugin-git
-    settings:
-      depth: 1
-      recursive: false
-      lfs: false
-      sha: ${CI_COMMIT_SHA}
-
 matrix:
   python_version:
     - 3.12
@@ -18,11 +9,11 @@ steps:
   pytest:
     image: astral/uv:bookworm-slim
     commands:
-      - apt-get update -y
-      - apt-get install -y gcc g++
-      - uv venv
+      - set -e
+      - DEBIAN_FRONTEND=noninteractive apt-get update -y -qq
+      - DEBIAN_FRONTEND=noninteractive apt-get install -y -qq gcc g++
       - uv python pin ${python_version}
-      - uv sync --quiet --extra=dev
+      - uv venv && uv sync --quiet --extra=dev
       - uv run pyrefly check src/
       - uv run pytest tests/
     when:

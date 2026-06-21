@@ -19,6 +19,8 @@
 pip install nnlogging2
 ```
 
+---
+
 ## Usage
 
 For open-box usage, `nnlogging2` provides:
@@ -124,6 +126,8 @@ Attributes:
 - `metrics_delim` (fallbackable): Metrics delimiter.
 - `metrics_key` (fallbackable): Formatted metrics string entry.
 
+---
+
 ## Preview Script
 
 ```python
@@ -171,6 +175,8 @@ for i in range(3):
 ## Preview
 
 ![assets/preview.png](assets/preview.png)
+
+---
 
 ## License
 

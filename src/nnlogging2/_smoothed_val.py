@@ -25,7 +25,7 @@ class NullableMetric(deque[float]):
 
     @property
     def max(self) -> float:
-        return float(np.nanmax(self))  # pyright: ignore[reportAny]
+        return float(np.nanmax(self))
 
     @property
     def lastval(self) -> float:
@@ -38,20 +38,20 @@ class NullableMetric(deque[float]):
     def val(self) -> float:  # pragma: no cover
         return self.lastval
 
-    def update(self, val: tp.MetUpContT[float | None], /) -> None:
+    def update(self, val: tp.MetricUpdateContent[float | None], /) -> None:
         if isinstance(val, (float, int)):
             self.append(val)
             return
 
-        if val is None:
+        elif val is None:
             self.append(float("nan"))
             return
 
-        if isinstance(val, tp.Iter):  # pyright: ignore[reportUnnecessaryIsInstance]
+        elif isinstance(val, tp.Iter):
             self.extend(float("nan") if v is None else v for v in val)
             return
 
-        emsg = f"Cannot update value with type '{type(val)}'"  # pyright: ignore[reportUnreachable]
+        emsg = f"Cannot update value with type '{type(val)}'"
         raise TypeError(emsg)
 
 
@@ -69,7 +69,7 @@ class NonnullableMetric(deque[float]):
 
     @property
     def max(self) -> float:
-        return float(np.nanmax(self))  # pyright: ignore[reportAny]
+        return float(np.nanmax(self))
 
     @property
     def lastval(self) -> float:
@@ -81,14 +81,14 @@ class NonnullableMetric(deque[float]):
     def val(self) -> float:  # pragma: no cover
         return self.lastval
 
-    def update(self, val: tp.MetUpContT[float], /) -> None:
+    def update(self, val: tp.MetricUpdateContent[float], /) -> None:
         if isinstance(val, (float, int)):
             self.append(val)
             return
 
-        if isinstance(val, tp.Iter):  # pyright: ignore[reportUnnecessaryIsInstance]
+        elif isinstance(val, tp.Iter):
             self.extend(val)
             return
 
-        emsg = f"Cannot update value with type '{type(val)}'"  # pyright: ignore[reportUnreachable]
+        emsg = f"Cannot update value with type '{type(val)}'"
         raise TypeError(emsg)

@@ -1,3 +1,5 @@
+import typing as tp
+
 import nnlogging2._fallback as fb
 
 
@@ -35,10 +37,10 @@ class TestFallbackProtectorMeta:
     def test__set_attr__(self):
 
         class ClsProtected(metaclass=fb.FallbackProtectorMeta):
-            attr: fb.Fallback = fb.Fallback(None)
+            attr: tp.Any = fb.Fallback(None)
 
         class ClsNoProtection:
-            attr: fb.Fallback = fb.Fallback(None)
+            attr: tp.Any = fb.Fallback(None)
 
         assert ClsProtected.attr is None
         assert ClsNoProtection.attr is None

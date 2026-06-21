@@ -4,8 +4,15 @@ import sys
 import collections.abc as _atp
 import logging
 import typing as _tp
+import typing_extensions as _tpe
 
-TpVar = _tp.TypeVar
+
+if sys.version_info >= (3, 13):
+    TpVar = _tp.TypeVar
+    ParamSpec = _tp.ParamSpec
+else:
+    TpVar = _tpe.TypeVar
+    ParamSpec = _tpe.ParamSpec
 
 
 _T = TpVar("_T")
@@ -13,16 +20,12 @@ _K = TpVar("_K")
 _V = TpVar("_V")
 
 
-if sys.version_info >= (3, 13):
-    _PDefault = _tp.ParamSpec(name="_PDefault", default=...)
-    _TDefault = TpVar("_TDefault", default=_tp.Any)
-else:
-    _PDefault = _tp.ParamSpec("_PDefault")
-    _TDefault = TpVar("_TDefault")
+_PDefault = ParamSpec(name="_PDefault", default=...)
+_TDefault = TpVar("_TDefault", default=_tp.Any)
 
 
 type LogLevel = int | str
-type Any = _tp.Any  # pyright: ignore[reportExplicitAny]
+type Any = _tp.Any
 type SIO = _tp.TextIO
 
 
