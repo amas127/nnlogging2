@@ -23,6 +23,7 @@ steps:
       - uv venv
       - uv python pin ${python_version}
       - uv sync --quiet --extra=dev
+      - uv run pyrefly check src/
       - uv run pytest tests/
     when:
       event: [pull_request, push, release]
