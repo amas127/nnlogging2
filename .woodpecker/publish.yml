@@ -1,10 +1,11 @@
 steps:
   publish:
-    image: astral/uv:bookworm-slim
+    image: ghcr.io/astral-sh/uv:alpine
     environment:
       UV_PUBLISH_TOKEN:
         from_secret: pypi-publish
     commands:
+      - set -e
       - uv build --wheel
       - uv publish --index pypi
     when:

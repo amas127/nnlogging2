@@ -3,15 +3,14 @@ matrix:
     - 3.12
     - 3.13
     - 3.14
-    - 3.15
+    - 3.15b4
 
 steps:
   pytest:
-    image: astral/uv:bookworm-slim
+    image: ghcr.io/astral-sh/uv:alpine
     commands:
       - set -e
-      - DEBIAN_FRONTEND=noninteractive apt-get update -y -qq
-      - DEBIAN_FRONTEND=noninteractive apt-get install -y -qq gcc g++
+      - apk add -U build-base
       - uv python pin ${python_version}
       - uv venv && uv sync --quiet --extra=dev
       - uv run pyrefly check src/
