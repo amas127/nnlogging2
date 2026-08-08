@@ -191,7 +191,7 @@ class ContextedMetricLogger(logging.LoggerAdapter[MetricLogger], metaclass=FPM):
         context = (
             {**self.context, **(context or {})}
             if cover
-            else {**(cover or {}), **self.context}
+            else {**(context or {}), **self.context}
         )
         return type(self)(self.logger, context, cover=cover)
 

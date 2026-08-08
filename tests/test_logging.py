@@ -1,6 +1,7 @@
+import io
 import logging
 import sys
-import io
+
 import pytest
 
 import nnlogging2._logging as lg
@@ -86,17 +87,21 @@ class TestContextedMetricLogger:
         def test_covered_contexted(self):
             """check if context can be further covered if cover is True"""
             logger = get_metric_logger("test_covered_contexted")
-            ctx_logger = lg.ContextedMetricLogger(logger, {"b": "discard"}, cover=True)
-            new_ctx_logger = ctx_logger.contexted({"b": "keep"})
-            assert new_ctx_logger.context == {"b": "keep"}
+            ctx_logger = lg.ContextedMetricLogger(logger, context={"b": "discard"})
+            new_ctx_logger = ctx_logger.contexted(
+                {"b": "keep", "a": "keep-extra"}, cover=True
+            )
+            assert new_ctx_logger.context == {"b": "keep", "a": "keep-extra"}
             assert new_ctx_logger.cover is True
 
         def test_nocover_contexted(self):
             """check if context can be further merged if cover is False"""
             logger = get_metric_logger("test_nocover_contexted")
-            ctx_logger = lg.ContextedMetricLogger(logger, {"a": "keep"}, cover=False)
-            new_ctx_logger = ctx_logger.contexted({"a": "discard"})
-            assert new_ctx_logger.context == {"a": "keep"}
+            ctx_logger = lg.ContextedMetricLogger(logger, context={"a": "keep"})
+            new_ctx_logger = ctx_logger.contexted(
+                {"a": "discard", "b": "keep-extra"}, cover=False
+            )
+            assert new_ctx_logger.context == {"a": "keep", "b": "keep-extra"}
             assert new_ctx_logger.cover is False
 
 
@@ -155,7 +160,7 @@ class TestContextedMetricFormatter:
             record = logging.LogRecord(
                 "name", logging.INFO, "pathname", 1, "msg", None, None
             )
-            setattr(record, "context_ext", {"c1": "v1", "c2": "v2"})
+            record.context_ext = {"c1": "v1", "c2": "v2"}
             formatted = formatter.format_context(record)
             assert formatted == "c1:v1,c2:v2"
 
