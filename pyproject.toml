@@ -1,6 +1,6 @@
 [project]
 name = "nnlogging2"
-version = "0.2.0"
+version = "0.2.1"
 description = "`nnlogging2` is a non-invasive extension of the standard Python logging library. `nnlogging2` is designed to track numerical metrics by time and execution context."
 readme = "README.md"
 authors = [{ name = "amas127", email = "amadeusxu127@gmail.com" }]
