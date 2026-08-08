@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-import sys
 import collections.abc as _atp
 import logging
+import sys
 import typing as _tp
-import typing_extensions as _tpe
 
+import typing_extensions as _tpe
 
 if sys.version_info >= (3, 13):
     TpVar = _tp.TypeVar

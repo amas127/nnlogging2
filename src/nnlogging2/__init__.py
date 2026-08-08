@@ -2,18 +2,17 @@ from __future__ import annotations
 
 import logging
 
+from . import _helpers as helpers
 from ._logging import *
 from ._smoothed_val import *
-from . import _helpers as helpers
-
 
 __all__ = [
     "AttyStreamHandler",
     "ContextedMetricFormatter",
     "ContextedMetricLogger",
     "MetricLogger",
-    "get_metric_logger",
     "getMetricLogger",
+    "get_metric_logger",
 ]
 
 

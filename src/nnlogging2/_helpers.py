@@ -4,19 +4,18 @@ import logging
 import sys
 import threading
 
-
 import nnlogging2._typings as tp
 
 __all__ = [
+    "f_detect_atty",
+    "f_force_atty",
+    "f_get_level",
+    "f_is_atty",
+    "f_set_fblevel",
+    "f_set_level",
     "level_to_int",
     "promote_logger",
     "unpack_metric_format",
-    "f_detect_atty",
-    "f_force_atty",
-    "f_is_atty",
-    "f_set_level",
-    "f_get_level",
-    "f_set_fblevel",
 ]
 
 

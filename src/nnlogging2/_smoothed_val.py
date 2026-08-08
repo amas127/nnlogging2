@@ -7,7 +7,6 @@ import numpy as np
 
 import nnlogging2._typings as tp
 
-
 __all__ = ["NonnullableMetric", "NullableMetric"]
 
 

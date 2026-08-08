@@ -3,10 +3,7 @@ This module provides a descriptor-based mechanism for class attributes
 with default value (fallback).
 """
 
-import sys
-
 import nnlogging2._typings as tp
-
 
 __all__ = [
     "Fallback",
@@ -14,25 +11,22 @@ __all__ = [
 ]
 
 
-_T = tp.TpVar("_T", bound=tp.Any, default=tp.Any)
-
-
-class Fallback[_T]:
+class Fallback[T]:
     """A generic data descriptor. When instance initialized at class
     definition, store a fallback."""
 
     name_public: str
     name_private: str
-    val: _T
+    val: T
 
-    def __init__(self, val: _T, /) -> None:
+    def __init__(self, val: T, /) -> None:
         self.val = val
 
     def __set_name__(self, owner: type, name: str) -> None:
         self.name_public = name
         self.name_private = f"_{name}"
 
-    def __get__(self, obj: object, typ: type | None = None) -> _T:
+    def __get__(self, obj: object, typ: type | None = None) -> T:
         """
         For instance: Looking for a private instance attribute. Return if
         found, otherwise return the fallback.
@@ -42,7 +36,7 @@ class Fallback[_T]:
         """
         return getattr(typ if obj is None else obj, self.name_private, self.val)
 
-    def __set__(self, obj: object, val: _T) -> None:
+    def __set__(self, obj: object, val: T) -> None:
         """Store the value as a private instance attribute."""
         setattr(obj, self.name_private, val)
 

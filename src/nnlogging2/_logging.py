@@ -1,15 +1,13 @@
 from __future__ import annotations
 
 import logging
-from collections import defaultdict
 import threading
+from collections import defaultdict
 
 import nnlogging2._helpers as hp
-import nnlogging2._typings as tp
 import nnlogging2._smoothed_val as sv
-
+import nnlogging2._typings as tp
 from nnlogging2._fallback import Fallback, FallbackProtectorMeta as FPM
-
 
 __all__ = [
     "AttyStreamHandler",
