@@ -1,183 +1,141 @@
-# nnlogging2
+# statelog
 
 [![status-badge](https://ci.codeberg.org/api/badges/16633/status.svg)](https://ci.codeberg.org/repos/16633)
-[![PyPI - Version](https://img.shields.io/pypi/v/nnlogging2)](https://pypi.org/project/nnlogging2/)
-![PyPI - Downloads](https://img.shields.io/pypi/dm/nnlogging2)
-![PyPI - Python Version](https://img.shields.io/pypi/pyversions/nnlogging2)
+[![PyPI - Version](https://img.shields.io/pypi/v/statelog)](https://pypi.org/project/statelog/)
+![PyPI - Downloads](https://img.shields.io/pypi/dm/statelog)
+![PyPI - Python Version](https://img.shields.io/pypi/pyversions/statelog)
 
-`nnlogging2` is a non-invasive extension of the standard Python logging library.
-`nnlogging2` is designed to track numerical metrics by time and execution context.
+`statelog` is a non-invasive series-tracing extension of Python's standard
+`logging` library. It reports named derived states on log records at read time.
 
-- **Metric Tracking:** Fast automatic metric statistics tracking.
-- **Extensibility:** Fork metric, logger, handler or formatter at any time.
-- **Compatibility:** Compatible with standard python logging library and third-party
-  modules.
+## Highlights
+
+- **Non-invasive stdlib composition:** Works alongside standard handlers, filters,
+  `dictConfig`, and `fileConfig`.
+- **Windowed series with lazy `O(1)` reads:** Tracks recent values per `SeriesId`
+  and activates each state maintainer only when read.
+- **Structured records & flexible formatting:** Attaches `StateRecord` payloads
+  to `LogRecord` without mutating them across chained handlers.
+- **Extensible:** Ships extension points via `StateLoggerConfig`, `DataRouter`,
+  `StateFormatter`, `AnsiStreamHandler`, and `LevelPalette`.
 
 ## Installation
 
+Requires Python 3.12+.
+
 ```sh
-pip install nnlogging2
+pip install statelog
 ```
 
----
+Or with `uv`:
 
-## Usage
-
-For open-box usage, `nnlogging2` provides:
-
-- `MetricLogger` (subclass of `logging.Logger`);
-- `ContextedMetricLogger` (subclass of `logging.LoggerAdapter`);
-- `AttyStreamHandler` (subclass of `logging.StreamHandler`);
-- `ContextedMetricFormatter` (subclass of `logging.Formatter`).
-
-A quick preview script can be found in the `Preview Script` subsection.
-
-### `FallbackProtectorMeta`
-
-Despite designed classes mostly inherited from standard logging classes, they also
-chained with a custom metaclass `FallbackProtectorMeta`. `FallbackProtectorMeta` is
-designed to turn the default class attribute overwriting behavior into modify the
-default value (fallback).
-
-An escaping window has been left for future usage:
-
-```python
-FPM = FallbackProtectorMeta
-
-
-class Cls(metaclass=FPM):
-    attr = Fallback(1)
-
-
-assert Cls.attr == 1
-assert isinstance(Cls.__dict__["attr"], Fallback)
-
-Cls.attr = 2
-
-assert Cls.attr == 2
-assert isinstance(Cls.__dict__["attr"], Fallback)  # `FPM` prevents overwriting
-
-del Cls.attr  # delete class attribute to fully remove `Fallback` instance
-Cls.attr = 3
-
-assert Cls.attr == 3
-assert isinstance(Cls.__dict__["attr"], int)
+```sh
+uv add statelog
 ```
 
-`FallbackProtectorMeta` allows different instances shares attribute with the same name
-but not necessarily same value. This is typical when one want different formatters
-responding to different record keys, or different loggers can be manipulated in
-different modules without affecting each other.
-
-### `MetricLogger`
-
-Attributes:
-
-- `extra_key` (fallbackable): Key to be injected into logging record.
-- `metric_factory` (fallbackable): Factory used when tracer created.
-- `metric_attrs` (fallbackable): Attributes this logger tracing.
-- `tracer`: Tracer to trace metrics.
-
-Note:
-
-- Although `metric_attrs` is default as `("val",)`, `nnlogging2` provides default metric
-  class with the following attributes: `median`, `mean`, `max`, `lastval`, and `val`.
-  For further extension, `val` is the only attribute you need to reimplement.
-- `metric_attrs` is encouraged to record necessary attributes cause the access
-  implementation is currenly running in loops and the time cost will grow linearily.
-- `tracer` should be replaced manually, and the data recorded will not automatically
-  preserved.
-
-### `ContextedMetricLogger`
-
-`ContextedMetricLogger` is designed to inherit `logging.LoggerAdapter` since contexts
-are not necessary when tracing metrics and can be replaced by custom formatters. Despite
-many reasons, we still provide this class to make open-box usage happy.
-
-Attributes:
-
-- `extra_key` (fallbackable): Key to be injected into logging record.
-- `context`: the contexts to be injected into logging record.
-- `cover`: whether to cover contexts existed or not.
-
-### `AttyStreamHandler`
-
-Because ANSI escaped code print nothing but hold length size when formatting, please
-increase 9 character length, e.g. '%(levelname)-8s' -> '%(levelname)-17s', when you know
-ANSI escaped codes will work.
-
-Attributes:
-
-- `colored_level`: Whether to show a colored level or not.
-
-### `ContextedMetricFormatter`
-
-This formatter extracts context and metric data from the `LogRecord`, formats them
-according to the specified format strings, and temporarily injects them into the record
-(default as `context_ext` and `metrics_ext` attributes) so they can be used in the main
-log message format string.
-
-Attributes:
-
-- `context_fmtstr` (fallbackable): Context formatting string.
-- `context_delim` (fallbackable): Context delimiter.
-- `context_key` (fallbackable): Formatted context string entry.
-- `metrics_fmtstr` (fallbackable): Metrics formatting string.
-- `metrics_delim` (fallbackable): Metrics delimiter.
-- `metrics_key` (fallbackable): Formatted metrics string entry.
-
----
-
-## Preview Script
+## Quick start
 
 ```python
-from nnlogging2 import get_metric_logger, ContextedMetricFormatter, AttyStreamHandler
-from nnlogging2 import helpers as hp
+import logging
+from statelog import AnsiStreamHandler, StateFormatter, get_state_logger
 
-# 1. Initialize the promoted logger
-logger = get_metric_logger("train")
-logger.metric_attrs = ("lastval", "mean", "median")
-logger.setLevel(hp.level_to_int("INFO"))
+logger = get_state_logger("train")
+logger.setLevel("INFO")
 
-# 2. Setup formatting for context and metrics
-# Inject "%(context_ext)s" and "%(metrics_ext)s" to formatter
-# (8 showing characters, 9 ANSI escaped codes)
-formatter = ContextedMetricFormatter(
-    fmt="%(levelname)-17s %(context_ext)s %(message)s%(metrics_ext)s"
+handler = AnsiStreamHandler()
+handler.setFormatter(
+    StateFormatter(fmt="%(levelname)-17s %(message)s%(states_ext)s")
 )
-handler = AttyStreamHandler()
-handler.setFormatter(formatter)
 logger.addHandler(handler)
 
-# 3. Attach context to logger (optional)
-ctx_logger = logger.contexted({"epoch": "E1/1"})
+# Ordinary logging passes through untouched.
+logger.info("starting run")
 
-# 4. Standard logging
-ctx_logger.debug("debug ...")
-ctx_logger.info("info ...")
-ctx_logger.warning("warning ...")
-ctx_logger.error("error ...")
-ctx_logger.critical("critical ...")
-
-# 5. Update & Logging
-for i in range(3):
-    # Update numerical values (automatically tracked in a moving window)
-    ctx_logger.update(loss=0.5 / (i + 1), accuracy=0.8 + (i * 0.05))
-    ctx_logger.log_metric(
-        hp.level_to_int("INFO"),
-        metrics=[
-            ("loss", "[%(metricname)s: %(lastval).2f (%(mean).2f)]"),
-            ("accuracy", "[%(metricname)s: %(median).2f]"),
+# Update an untagged series and log named states with a custom format.
+for step, loss in enumerate((0.50, 0.25, 0.15), start=1):
+    logger.update("loss", loss)
+    logger.log_state(
+        logging.INFO,
+        [
+            (
+                "loss",
+                ["last", "mean"],
+                "[%(seriesname)s: last=%(last).4f mean=%(mean).4f]",
+            ),
         ],
+        "step %d ",
+        step,
     )
+
+# Bind a fork to a tagged SeriesId; fmt=None uses the built-in [<seriesname>: <val>] template.
+val_loss = logger.bound(("loss", {"phase": "val"}))
+val_loss.update(0.32)
+val_loss.log_state(logging.INFO, ["last"])
 ```
 
-## Preview
+Output (colors omitted):
 
-![assets/preview.png](assets/preview.png)
+```text
+INFO              starting run
+INFO              step 1 [loss: last=0.5000 mean=0.5000]
+INFO              step 2 [loss: last=0.2500 mean=0.3750]
+INFO              step 3 [loss: last=0.1500 mean=0.3000]
+INFO              [loss: 0.32]
+```
 
----
+## Public surface
+
+Top-level exports from `statelog` (logging names are imported lazily on first
+access):
+
+| Symbol | Purpose |
+| --- | --- |
+| `get_state_logger(name, **kwargs)` / `get_state_logger(conf)` | Construct a fresh `StateLoggerRoot` (or `StateLoggerFork` when `series_id` is set) |
+| `StateLoggerRoot` | Untagged logger view: `update(sid, data)`, `log_state(level, specs, ...)`, `export_series()`, `drop_series(...)` |
+| `StateLoggerFork` | Single-series logger view returned by `logger.bound(sid)`: `update(data)`, `log_state(level, labels, fmt=None, ...)`, `export_series()`, `drop_series()` |
+| `StateLoggerConfig` | Frozen construction config (`name`, `series_id`, `entry`, `registry`, `router`) |
+| `StateFormatter` | `logging.Formatter` that renders `StateRecord` payloads in `%`, `{`, or `$` style |
+| `AnsiStreamHandler` | `logging.StreamHandler` with configurable ANSI level coloring |
+| `SeriesId`, `NOTAG`, `WILDCARD` | Structural series identity, empty-tag sentinel, and whole-library selector |
+
+Lower-level protocols, palettes, registries, routers, and maintainers live in
+`statelog.logging`, `statelog.series_library`, and `statelog.stateful_series`.
+`StateLogger` is an abstract base class—extend behavior through
+`StateLoggerConfig`, a custom `DataRouter`, or handler/formatter subclasses
+rather than subclassing `StateLogger` directly.
+
+## Documentation
+
+| Document | Contents |
+| --- | --- |
+| [docs/usage.md](docs/usage.md) | Logger values, configuration, `DataRouter`, call-site `extra`, snapshots/drops, `AnsiStreamHandler`, and `StateFormatter` |
+| [docs/performance.md](docs/performance.md) | `O(1)` state-read complexity model, lazy maintenance, and benchmark commands |
+| [docs/testing.md](docs/testing.md) | Layered test runner, static gates, test layout, and conventions |
+| [docs/README.md](docs/README.md) | Documentation map and Architecture Decision Records (`docs/adr/0001`–`0004`) |
+
+## Development
+
+Run the layered test suite and static checks:
+
+```sh
+uv run scripts/test.py
+```
+
+See [docs/testing.md](docs/testing.md) for runner options, coverage modes, and
+linter/type-checker commands.
+
+## Migrating from `nnlogging2` 0.2.1
+
+`statelog` 0.3.0 renames the package from `nnlogging2` and replaces the 0.2.1
+surface (`MetricLogger`, `AttyStreamHandler`, `ContextedMetricFormatter`,
+`metrics_ext` / `context_ext`) with composed `StateLogger` adapters
+(`StateLoggerRoot` / `StateLoggerFork` via `get_state_logger`),
+`AnsiStreamHandler`, `StateFormatter`, and `StateRecord` under `states_ext`.
+Data-splitting dimensions belong in `SeriesId` tags; per-record metadata
+belongs in call-site `extra`. See
+[docs/adr/0001-logging-adapter-and-records.md](docs/adr/0001-logging-adapter-and-records.md)
+and [docs/usage.md](docs/usage.md) for the current API.
 
 ## License
 
-This project is licensed under the MIT License [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE).

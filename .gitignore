@@ -1,6 +1,13 @@
 /.envrc
 /.coverage
+/.module-coverage/
 /.python-version
 /uv.lock
 __pycache__/*
 *.pyc
+
+# Agent configuration (local only)
+/AGENTS.md
+/docs/agents/
+/.scratch/
+/CONTEXT.md

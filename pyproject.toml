@@ -1,14 +1,14 @@
 [project]
-name = "nnlogging2"
-version = "0.2.1"
-description = "`nnlogging2` is a non-invasive extension of the standard Python logging library. `nnlogging2` is designed to track numerical metrics by time and execution context."
+name = "statelog"
+version = "0.3.0"
+description = "`statelog` is a non-invasive extension of the standard Python logging library. It traces windowed series of recent values per series identity and reports their named derived states (`mean`, `sum`, `max`, `min`, `median`, `last`) through log records."
 readme = "README.md"
 authors = [{ name = "amas127", email = "amadeusxu127@gmail.com" }]
-requires-python = ">=3.12,<=3.15"
+requires-python = ">=3.12,<3.16"
 license = "MIT"
 license-files = ["LICENSE"]
 keywords = ["experiment", "logging", "machine learning"]
-dependencies = ["numpy>=2", "typing-extensions>=4.15.0"]
+dependencies = ["typing-extensions>=4.14"]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Intended Audience :: Developers",
@@ -20,26 +20,66 @@ classifiers = [
   "Programming Language :: Python :: Implementation :: CPython",
 ]
 
-[project.optional-dependencies]
-dev = ["pyrefly>=1.1.1", "pytest>=9.0", "pytest-cov>=7.0"]
-perf = ["line-profiler>=5.0", "py-spy>=0.4"]
+[project.urls]
+Issues = "https://codeberg.org/amas127/statelog/issues"
+Repository = "https://codeberg.org/amas127/statelog.git"
+
 
 [build-system]
-requires = ["uv_build>=0.11,<0.12"]
+requires = ["uv_build>=0.13,<0.14"]
 build-backend = "uv_build"
 
-[project.urls]
-Issues = "https://codeberg.org/amas127/nnlogging2/issues"
-Repository = "https://codeberg.org/amas127/nnlogging2.git"
+[tool.pyrefly]
+infer-with-first-use = false
+search-path = ["src", "."]
+project-includes = ["src/**/*.py[i]", "tests/**/*.py", "*.py"]
+
+[tool.statelog.test-layers]
+coverage-dir = ".module-coverage"
+coverage-sources = ["src"]
+coverage-branch = true
+
+[[tool.statelog.test-layers.layer]]
+name = "helpers"
+paths = ["tests/_helpers"]
+sources = ["statelog._helpers", "statelog._typings"]
+depends-on = []
+
+[[tool.statelog.test-layers.layer]]
+name = "stateful_series"
+paths = ["tests/stateful_series"]
+sources = ["statelog.stateful_series"]
+depends-on = ["helpers"]
+
+[[tool.statelog.test-layers.layer]]
+name = "series_library"
+paths = ["tests/series_library"]
+sources = ["statelog.series_library"]
+depends-on = ["stateful_series"]
+
+[[tool.statelog.test-layers.layer]]
+name = "logging"
+paths = ["tests/logging"]
+sources = ["statelog.logging"]
+depends-on = ["series_library"]
+
+[[tool.statelog.test-layers.layer]]
+name = "root"
+paths = ["tests/test_package_root.py"]
+depends-on = []
+coverage = false
+
+[[tool.statelog.test-layers.layer]]
+name = "runner"
+paths = ["tests/runner"]
+depends-on = []
+coverage = false
 
 [[tool.uv.index]]
 name = "pypi"
 url = "https://pypi.org/simple/"
 publish-url = "https://upload.pypi.org/legacy/"
 explicit = true
-
-[tool.pyrefly]
-infer-with-first-use = false
 
 [[tool.uv.index]]
 name = "testpypi"
@@ -49,11 +89,10 @@ explicit = true
 
 [tool.ruff]
 target-version = "py312"
-line-length = 88
+line-length = 80
 indent-width = 4
 exclude = [
   ".venv",
-  ".vscode",
   "site-packages",
   ".pytest_cache",
   ".ruff_cache",
@@ -63,19 +102,19 @@ exclude = [
 [tool.ruff.format]
 preview = true
 docstring-code-format = true
-docstring-code-line-length = "dynamic"
+docstring-code-line-length = 80
 indent-style = "space"
 line-ending = "lf"
 quote-style = "double"
 nested-string-quote-style = "preferred"
-skip-magic-trailing-comma = false
+skip-magic-trailing-comma = true
 
 [tool.ruff.lint]
+exclude = ["src/**/*.pyi"]
 select = [
   "RUF",
   "E",
   "W",
-  "F",
   "UP",
   "B",
   "SIM",
@@ -88,8 +127,34 @@ select = [
   "PTH",
   "N",
 ]
-ignore = ["F401", "F403", "E501", "UP037"]
+ignore = ["F401", "F403", "E501", "UP037", "RUF036", "N802"]
 
 [tool.ruff.lint.isort]
 combine-as-imports = true
 force-single-line = false
+split-on-trailing-comma = false
+
+[tool.ruff.lint.per-file-ignores]
+# `tests/logging/`, `tests/series_library/`, `tests/stateful_series/` and
+# `tests/_helpers/` are function-only.
+# `N801` / `N999` are ignored because test file names mirror the unit under
+# test (`test_cls_SeriesId.py`).
+"tests/**/*.py" = ["N801", "N999"]
+
+[dependency-groups]
+lint = ["pyrefly>=1.0", "ruff>=0.16"]
+test = [
+  "pytest>=9.0",
+  "pytest-cov>=7.0",
+  "numpy>=2.0",
+  "coverage>=7.16.2",
+  "pytest-receptor>=1.2.2",
+]
+perf = [
+  "line-profiler>=5.0",
+  "py-spy>=0.4",
+  "matplotlib>=3.11.0",
+  "numpy>=2.0",
+  "tyro>=1.0",
+]
+dev = [{ include-group = "lint" }, { include-group = "test" }, "ty>=1.0"]

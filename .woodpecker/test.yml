@@ -3,18 +3,16 @@ matrix:
     - 3.12
     - 3.13
     - 3.14
-    - 3.15b4
+    - 3.15
 
 steps:
   pytest:
     image: ghcr.io/astral-sh/uv:alpine
     commands:
       - set -e
-      - apk add -U build-base
-      - uv python pin ${python_version}
-      - uv venv && uv sync --quiet --extra=dev
-      - uv run pyrefly check src/
-      - uv run pytest tests/
+      - uv run --python=${python_version} --group=lint ruff check src/ scripts/test.py tests/
+      - uv run --python=${python_version} --group=lint pyrefly check src/ scripts/test.py tests/
+      - uv run --python=${python_version} --group=test scripts/test.py --receptor=ci
     when:
       event: [pull_request, push, release]
     depends_on: []
